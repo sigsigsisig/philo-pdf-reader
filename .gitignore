@@ -1,0 +1,15 @@
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# User reading data / local exports
+*.philopdf.json
+*_memo.md
+*_annotated.pdf
+references.md
+references.bib
+
+# Secrets / local env
+.env
+.env.*

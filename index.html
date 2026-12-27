@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2c4a7c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PhiloPDF" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+  <title>PhiloPDF Reader — 哲学研究PDFビューアー &amp; メモ</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Toolbar -->
+    <header class="toolbar" role="toolbar" aria-label="PDFビューアー操作バー">
+      <div class="toolbar-group toolbar-brand-file">
+        <div class="brand" title="PhiloPDF Reader">
+          <span class="brand-mark" aria-hidden="true">Φ</span>
+          <span class="brand-name">PhiloPDF</span>
+        </div>
+
+        <label class="btn btn-subtle btn-file" title="ローカルのPDFファイルを開く">
+          <input id="pdfFileInput" type="file" accept=".pdf,application/pdf" hidden />
+          <span>PDFを開く</span>
+        </label>
+
+        <button id="driveOpenBtn" type="button" class="btn btn-subtle" title="Google DriveからPDFを開いて3端末同期">
+          <span aria-hidden="true">☁</span>
+          <span>Driveから開く</span>
+        </button>
+
+        <button id="driveSyncBtn" type="button" class="btn btn-ghost btn-sm drive-sync-btn" title="Google Driveへ今すぐ同期" hidden>
+          ☁ Drive同期済
+        </button>
+
+        <button id="bibBtn" type="button" class="btn btn-subtle doc-title-btn" title="書誌情報・自動取得・引用コピー" disabled>
+          <span aria-hidden="true">📚</span>
+          <span id="docTitleLabel" class="doc-title-text">書誌・引用</span>
+        </button>
+      </div>
+
+      <div class="toolbar-group toolbar-nav">
+        <button id="prevPageBtn" type="button" class="btn btn-icon" title="前のページ (←)" disabled aria-label="前のページ">‹</button>
+        <div class="page-indicator">
+          <input id="pageInput" type="number" min="1" value="1" aria-label="ページ番号" disabled />
+          <span class="page-sep">/</span>
+          <span id="totalPagesLabel">0</span>
+        </div>
+        <button id="nextPageBtn" type="button" class="btn btn-icon" title="次のページ (→)" disabled aria-label="次のページ">›</button>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
+        <button id="zoomOutBtn" type="button" class="btn btn-icon" title="縮小" disabled aria-label="縮小">−</button>
+        <span id="zoomLabel" class="zoom-label">120%</span>
+        <button id="zoomInBtn" type="button" class="btn btn-icon" title="拡大" disabled aria-label="拡大">＋</button>
+        <button id="fitWidthBtn" type="button" class="btn btn-ghost btn-sm" title="左ペインの幅に合わせる" disabled>幅合わせ</button>
+      </div>
+
+      <div class="toolbar-group toolbar-modes">
+        <div class="segmented" role="group" aria-label="操作モード">
+          <button type="button" class="seg-btn active" data-mode="view" title="閲覧モード (1)">
+            <span>閲覧</span>
+          </button>
+          <button type="button" class="seg-btn" data-mode="ocr" title="矩形で範囲指定してOCR引用 (2)">
+            <span>範囲引用</span>
+          </button>
+          <button type="button" class="seg-btn" data-mode="annotate" title="矩形でハイライト注釈を追加 (3)">
+            <span>注釈</span>
+          </button>
+        </div>
+
+        <div id="colorPalette" class="color-palette" role="group" aria-label="ハイライト色" hidden>
+          <button type="button" class="color-swatch active" data-color="yellow" title="イエロー" aria-label="イエロー"></button>
+          <button type="button" class="color-swatch" data-color="blue" title="ブルー" aria-label="ブルー"></button>
+          <button type="button" class="color-swatch" data-color="green" title="グリーン" aria-label="グリーン"></button>
+          <button type="button" class="color-swatch" data-color="pink" title="ピンク" aria-label="ピンク"></button>
+        </div>
+
+        <select id="ocrPresetSelect" class="select-input" title="範囲引用時のOCRモード" aria-label="OCRモード">
+          <option value="auto">OCR: 自動（日・英）</option>
+          <option value="vertical_jp">OCR: 縦書き日本語</option>
+          <option value="kanbun_full">OCR: 漢文（返り点・送仮名）</option>
+          <option value="kanbun_hakubun">OCR: 漢文（白文のみ）</option>
+          <option value="kanbun_kakikudashi">OCR: 漢文（原文＋書き下し）</option>
+          <option value="kobun">OCR: 古文（旧字・ルビ）</option>
+          <option value="english">OCR: 英語（2段組・改行整形）</option>
+        </select>
+      </div>
+
+      <div class="toolbar-group toolbar-actions">
+        <div class="dropdown">
+          <button id="exportMenuBtn" type="button" class="btn btn-subtle" aria-haspopup="true" aria-expanded="false">
+            書き出し ▾
+          </button>
+          <div id="exportMenu" class="dropdown-menu" hidden>
+            <button type="button" class="dropdown-item" data-export="md-download">Markdown保存（NotebookLM用）</button>
+            <button type="button" class="dropdown-item" data-export="md-copy">Markdownをコピー</button>
+            <button type="button" class="dropdown-item" data-export="pdf-annotated">注釈付きPDFを保存</button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item" data-export="json-export">プロジェクトJSON保存</button>
+            <label class="dropdown-item dropdown-item-file">
+              <input id="jsonImportInput" type="file" accept=".json,application/json" hidden />
+              プロジェクトJSON読込
+            </label>
+          </div>
+        </div>
+
+        <button id="themeToggleBtn" type="button" class="btn btn-icon" title="テーマ切替（ライト／ダーク）" aria-label="テーマ切替">☾</button>
+        <button id="settingsBtn" type="button" class="btn btn-icon" title="設定（Gemini APIキー）" aria-label="設定">⚙</button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main id="workspace" class="workspace" data-mobile-tab="pdf">
+      <!-- Left Pane: PDF Viewer -->
+      <section id="pdfPane" class="pdf-pane" aria-label="PDFビューアー">
+        <div id="pdfScrollContainer" class="pdf-scroll-container">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-card">
+              <div class="empty-emblem" aria-hidden="true">Φ</div>
+              <h1>PhiloPDF Reader</h1>
+              <p class="empty-lead">
+                縦書き・漢文・古文・英語PDFの範囲引用（Gemini Vision OCR）、メモ↔PDFの双方向ジャンプ、この文献の書誌・引用コピーを備えた研究用ビューアーです。
+              </p>
+              <div class="empty-actions">
+                <button id="emptyDriveBtn" type="button" class="btn btn-primary">
+                  ☁ Google Driveから開く
+                </button>
+                <label class="btn btn-subtle">
+                  <input id="emptyFileInput" type="file" accept=".pdf,application/pdf" hidden />
+                  PDFファイルを開く
+                </label>
+                <button id="loadSampleBtn" type="button" class="btn btn-ghost">
+                  サンプルPDFで試す
+                </button>
+              </div>
+              <p class="empty-hint">このウィンドウにPDFをドラッグ＆ドロップして開くこともできます。</p>
+            </div>
+          </div>
+          <div id="pdfPagesContainer" class="pdf-pages-container"></div>
+        </div>
+        <div id="pdfDropOverlay" class="drop-overlay" hidden>
+          <div class="drop-overlay-box">PDFをここにドロップして開く</div>
+        </div>
+      </section>
+
+      <!-- Resizable Splitter -->
+      <div id="splitResizer" class="split-resizer" role="separator" aria-orientation="vertical" aria-label="ペイン幅を調整" tabindex="0"></div>
+
+      <!-- Right Pane: Visual Memo Cards -->
+      <section id="memoPane" class="memo-pane" aria-label="研究メモ">
+        <div class="memo-header">
+          <div class="memo-header-left">
+            <button id="addNoteBtn" type="button" class="btn btn-subtle btn-sm" title="自由メモ欄を追加" disabled>
+              ＋ メモ追加
+            </button>
+            <button id="insertPageLinkBtn" type="button" class="btn btn-ghost btn-sm" title="現在のPDFページへのリンクを追加" disabled>
+              ＋ ページリンク
+            </button>
+            <select id="citationStyleSelect" class="select-input select-sm" title="引用・参考文献の形式（変更すると全引用に即反映）" aria-label="引用形式">
+              <option value="jp_humanities">形式: 日本語・人文哲学</option>
+              <option value="apa7">形式: APA 7th</option>
+              <option value="chicago">形式: Chicago</option>
+              <option value="mla9">形式: MLA 9th</option>
+              <option value="bibtex">形式: BibTeX</option>
+            </select>
+          </div>
+          <div class="memo-header-right">
+            <button id="toggleAnnotationsBtn" type="button" class="btn btn-ghost btn-sm" aria-expanded="false">
+              一覧 (<span id="annotationCount">0</span>)
+            </button>
+            <button id="toggleMdViewBtn" type="button" class="btn btn-ghost btn-sm" aria-pressed="false" title="NotebookLM用のMarkdown出力を確認">
+              MD確認
+            </button>
+            <span id="saveStatus" class="save-status">未読込</span>
+          </div>
+        </div>
+
+        <div id="annotationDrawer" class="annotation-drawer" hidden>
+          <div id="annotationList" class="annotation-list">
+            <div class="annotation-empty">まだ引用・注釈はありません。「範囲引用」または「注釈」モードでPDF上をドラッグしてください。</div>
+          </div>
+        </div>
+
+        <div class="memo-scroll-area">
+          <!-- Default clean card/block workspace (no raw '>' Markdown!) -->
+          <div id="memoBlocksContainer" class="memo-blocks-container">
+            <div class="blocks-empty">PDFを開くと、ここに引用カードと自由メモが並びます。</div>
+          </div>
+
+          <!-- Optional read-only Markdown output check for NotebookLM -->
+          <div id="memoMarkdownView" class="memo-markdown-view" hidden>
+            <div class="md-view-bar">
+              <span>NotebookLM 書き出し用 Markdown プレビュー</span>
+              <div class="md-view-actions">
+                <button id="copyCompiledMdBtn" type="button" class="btn btn-subtle btn-sm">コピー</button>
+                <button id="closeMdViewBtn" type="button" class="btn btn-ghost btn-sm">カード表示に戻る</button>
+              </div>
+            </div>
+            <textarea id="memoMarkdownOutput" class="md-output-textarea" readonly></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Tab Switcher (iPhone / narrow screens) -->
+    <nav id="mobileTabBar" class="mobile-tab-bar" aria-label="表示切替">
+      <button type="button" class="mobile-tab-btn active" data-mobile-tab="pdf">
+        <span>📄</span>
+        <span>PDF</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-mobile-tab="memo">
+        <span>📝</span>
+        <span>メモ (<span id="mobileMemoBadge">0</span>)</span>
+      </button>
+    </nav>
+
+    <!-- Annotation Popover (on PDF highlight click) -->
+    <div id="annotationPopover" class="popover" hidden role="dialog" aria-label="注釈の詳細">
+      <div class="popover-header">
+        <span id="popoverBadge" class="popover-badge">引用</span>
+        <span id="popoverPage" class="popover-page">p.1</span>
+        <button id="popoverCloseBtn" type="button" class="btn btn-icon btn-xs" aria-label="閉じる">×</button>
+      </div>
+      <textarea id="popoverText" class="popover-textarea" rows="4" placeholder="メモ・コメント（編集すると保存されます）"></textarea>
+      <div class="popover-colors" role="group" aria-label="色を変更">
+        <button type="button" class="color-swatch" data-pop-color="yellow" title="イエロー" aria-label="イエロー"></button>
+        <button type="button" class="color-swatch" data-pop-color="blue" title="ブルー" aria-label="ブルー"></button>
+        <button type="button" class="color-swatch" data-pop-color="green" title="グリーン" aria-label="グリーン"></button>
+        <button type="button" class="color-swatch" data-pop-color="pink" title="ピンク" aria-label="ピンク"></button>
+      </div>
+      <div class="popover-actions">
+        <button id="popoverJumpMemoBtn" type="button" class="btn btn-subtle btn-sm">メモへジャンプ</button>
+        <button id="popoverCopyBtn" type="button" class="btn btn-ghost btn-sm">コピー</button>
+        <button id="popoverReOcrBtn" type="button" class="btn btn-ghost btn-sm">OCR再実行</button>
+        <button id="popoverDeleteBtn" type="button" class="btn btn-danger btn-sm">削除</button>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="settingsTitle">設定</h2>
+          <button type="button" class="btn btn-icon" data-close-modal="settingsModal" aria-label="閉じる">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-field">
+            <label for="apiKeyInput">Gemini API キー（Google AI Studio）</label>
+            <div class="input-with-btn">
+              <input id="apiKeyInput" type="password" class="text-input" placeholder="AIza..." autocomplete="off" />
+              <button id="toggleApiKeyVisBtn" type="button" class="btn btn-subtle btn-sm">表示</button>
+            </div>
+            <p class="field-help">
+              キーはこのブラウザの <code>localStorage</code> にのみ保存されます。未設定の場合はPDF内部のテキスト層から直接抽出を試みます。
+            </p>
+          </div>
+
+          <div class="form-field">
+            <label for="modelInput">Gemini モデル（画像対応モデルのみ一覧表示）</label>
+            <div class="input-with-btn">
+              <input id="modelInput" type="text" class="text-input" list="modelOptions" placeholder="gemini-2.5-flash" />
+              <datalist id="modelOptions"></datalist>
+              <button id="fetchModelsBtn" type="button" class="btn btn-subtle btn-sm">モデル一覧を取得</button>
+            </div>
+            <select id="modelSelect" class="select-input select-full" hidden aria-label="取得したモデルから選択"></select>
+            <p id="modelFetchStatus" class="field-help">
+              混雑（503エラー）時は自動で少し待って再試行し、必要に応じて別の flash 系モデルへ自動切替します。
+            </p>
+          </div>
+
+          <div class="form-field">
+            <label for="googleClientIdInput">Google Drive 連携（OAuth クライアントID）</label>
+            <input id="googleClientIdInput" type="text" class="text-input" placeholder="1234567890-xxxx.apps.googleusercontent.com" autocomplete="off" />
+            <div class="origin-helper-row">
+              <span class="field-help">現在のURL:</span>
+              <code id="currentOriginText" class="origin-code"></code>
+              <button id="copyOriginBtn" type="button" class="btn btn-ghost btn-sm">URLをコピー</button>
+            </div>
+            <div class="drive-account-row">
+              <span id="settingsDriveStatus" class="field-help">Google Drive 未ログイン</span>
+              <button id="driveSignOutBtn" type="button" class="btn btn-ghost btn-sm" hidden>サインアウト</button>
+            </div>
+          </div>
+
+          <div class="shortcuts-box">
+            <h3>キーボードショートカット</h3>
+            <ul class="shortcuts-list">
+              <li><kbd>1</kbd> 閲覧 / <kbd>2</kbd> 範囲引用 / <kbd>3</kbd> 注釈</li>
+              <li><kbd>←</kbd> <kbd>→</kbd> ページ移動（テキスト入力外）</li>
+              <li><kbd>Ctrl</kbd>+<kbd>S</kbd>（Mac: <kbd>⌘</kbd>+<kbd>S</kbd>）NotebookLM用Markdown保存</li>
+              <li><kbd>Esc</kbd> ポップオーバー／モーダルを閉じる</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="settingsModal">キャンセル</button>
+          <button id="saveSettingsBtn" type="button" class="btn btn-primary">設定を保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zotero-style Bibliography Modal -->
+    <div id="bibModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="bibTitle">
+      <div class="modal-card modal-card-lg">
+        <div class="modal-header">
+          <h2 id="bibTitle">📚 書誌情報・自動取得・引用コピー</h2>
+          <button type="button" class="btn btn-icon" data-close-modal="bibModal" aria-label="閉じる">×</button>
+        </div>
+        <div class="modal-body">
+          <!-- Auto-fill Box -->
+          <div class="autofill-box">
+            <div class="autofill-label">自動取得（Zotero風）</div>
+            <div class="input-with-btn">
+              <input id="bibSearchInput" type="text" class="text-input" placeholder="DOI / ISBN / 書籍・論文タイトルで検索…" />
+              <button id="bibSearchBtn" type="button" class="btn btn-primary btn-sm">オンライン検索</button>
+            </div>
+            <div class="autofill-buttons">
+              <button id="bibAiExtractBtn" type="button" class="btn btn-subtle btn-sm" title="今開いているPDFのページ（表紙・扉・奥付・論文1ページ目）をGeminiで読んで自動入力">
+                ✨ このページからAI自動取得
+              </button>
+              <button id="bibPdfMetaBtn" type="button" class="btn btn-ghost btn-sm" title="PDFファイルに埋め込まれたメタデータを読み込む">
+                PDF内蔵情報から取得
+              </button>
+            </div>
+            <div id="bibSearchStatus" class="field-help"></div>
+            <div id="bibSearchResults" class="bib-search-results" hidden></div>
+          </div>
+
+          <!-- Structured Bibliography Fields -->
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="bibItemTypeSelect">文献タイプ</label>
+              <select id="bibItemTypeSelect" class="select-input">
+                <option value="book">単行本（書籍）</option>
+                <option value="translation">訳書</option>
+                <option value="article">雑誌論文</option>
+                <option value="chapter">収録論文・章</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="bibProjectInput">プロジェクト／タグ</label>
+              <input id="bibProjectInput" type="text" class="text-input" placeholder="例: カント認識論 / 修論" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="bibTitleInput">書名・論文タイトル</label>
+            <input id="bibTitleInput" type="text" class="text-input" placeholder="例: 純粋理性批判（上）" />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="bibAuthorInput">著者</label>
+              <input id="bibAuthorInput" type="text" class="text-input" placeholder="例: I. カント" />
+            </div>
+            <div class="form-field">
+              <label for="bibTranslatorInput">訳者（訳書の場合）</label>
+              <input id="bibTranslatorInput" type="text" class="text-input" placeholder="例: 篠田英雄" />
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-field">
+              <label for="bibYearInput">刊行年</label>
+              <input id="bibYearInput" type="text" class="text-input" placeholder="例: 1961" />
+            </div>
+            <div class="form-field">
+              <label for="bibPublisherInput">出版社</label>
+              <input id="bibPublisherInput" type="text" class="text-input" placeholder="例: 岩波書店" />
+            </div>
+            <div class="form-field">
+              <label for="bibPageOffsetInput">ページオフセット</label>
+              <input id="bibPageOffsetInput" type="number" class="text-input" value="0" title="例: PDF 5ページ目が書籍 p.1 なら -4" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="bibJournalInput">掲載誌（論文の場合）</label>
+              <input id="bibJournalInput" type="text" class="text-input" placeholder="例: 哲学雑誌" />
+            </div>
+            <div class="form-field">
+              <label for="bibBookTitleInput">収録書名・編者（章の場合）</label>
+              <div class="inline-pair">
+                <input id="bibBookTitleInput" type="text" class="text-input" placeholder="収録書名" />
+                <input id="bibEditorInput" type="text" class="text-input" placeholder="編者" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-field">
+              <label for="bibVolumeInput">巻 / 号</label>
+              <div class="inline-pair">
+                <input id="bibVolumeInput" type="text" class="text-input" placeholder="巻" />
+                <input id="bibIssueInput" type="text" class="text-input" placeholder="号" />
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="bibPagesInput">掲載ページ</label>
+              <input id="bibPagesInput" type="text" class="text-input" placeholder="例: 12-45" />
+            </div>
+            <div class="form-field">
+              <label for="bibPlaceInput">出版地</label>
+              <input id="bibPlaceInput" type="text" class="text-input" placeholder="例: 東京" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="bibDoiInput">DOI</label>
+              <input id="bibDoiInput" type="text" class="text-input" placeholder="例: 10.xxxx/..." />
+            </div>
+            <div class="form-field">
+              <label for="bibIsbnInput">ISBN</label>
+              <input id="bibIsbnInput" type="text" class="text-input" placeholder="例: 978-..." />
+            </div>
+          </div>
+
+          <!-- Live Formatted Citation Preview & Instant Copy -->
+          <div class="bib-preview-box">
+            <div class="bib-preview-header">
+              <strong>引用フォーマット即コピー</strong>
+              <select id="bibPreviewStyleSelect" class="select-input select-sm">
+                <option value="jp_humanities">日本語・人文哲学</option>
+                <option value="apa7">APA 7th</option>
+                <option value="chicago">Chicago</option>
+                <option value="mla9">MLA 9th</option>
+                <option value="bibtex">BibTeX</option>
+              </select>
+            </div>
+            <div class="bib-preview-row">
+              <span class="bib-preview-tag">本文引用</span>
+              <code id="bibInTextPreview" class="bib-preview-text"></code>
+              <button id="copyInTextBtn" type="button" class="btn btn-subtle btn-sm">コピー</button>
+            </div>
+            <div class="bib-preview-row">
+              <span class="bib-preview-tag">参考文献</span>
+              <code id="bibRefPreview" class="bib-preview-text"></code>
+              <button id="copyRefBtn" type="button" class="btn btn-subtle btn-sm">コピー</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="bibModal">キャンセル</button>
+          <button id="saveBibBtn" type="button" class="btn btn-primary">書誌情報を保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Google Drive Browser Modal -->
+    <div id="driveModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="driveModalTitle">
+      <div class="modal-card modal-card-lg">
+        <div class="modal-header">
+          <div>
+            <h2 id="driveModalTitle">☁ Google Drive からPDFを開く</h2>
+            <div id="driveAccountLabel" class="field-help"></div>
+          </div>
+          <button type="button" class="btn btn-icon" data-close-modal="driveModal" aria-label="閉じる">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="drive-toolbar">
+            <div class="segmented" role="group" aria-label="表示切替">
+              <button type="button" class="seg-btn active" data-drive-tab="recent">最近のPDF</button>
+              <button type="button" class="seg-btn" data-drive-tab="browse">マイドライブ</button>
+            </div>
+            <div class="input-with-btn drive-search-wrap">
+              <input id="driveSearchInput" type="text" class="text-input" placeholder="PDFファイル名で検索…" />
+              <button id="driveSearchBtn" type="button" class="btn btn-subtle btn-sm">検索</button>
+            </div>
+            <button id="driveRefreshBtn" type="button" class="btn btn-ghost btn-sm" title="再読み込み">更新</button>
+          </div>
+          <div id="driveBreadcrumbs" class="drive-breadcrumbs" hidden></div>
+          <div id="driveModalStatus" class="field-help"></div>
+          <div id="driveFileList" class="drive-file-list"></div>
+        </div>
+        <div class="modal-footer">
+          <span class="field-help" style="margin-right:auto;">PDFと同じフォルダに <code>.philopdf.json</code> と <code>_memo.md</code> が自動保存されます。</span>
+          <button type="button" class="btn btn-ghost" data-close-modal="driveModal">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OCR Busy Indicator -->
+    <div id="ocrBusyBadge" class="ocr-busy-badge" hidden role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="ocrBusyText">テキストを抽出中…</span>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
