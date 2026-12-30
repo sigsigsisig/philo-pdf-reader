@@ -1397,3 +1397,193 @@ kbd {
   .toast-container { bottom: 72px; right: 10px; left: 10px; }
   .toast { max-width: none; }
 }
+
+/* ==== Backlog #2-#5: Rich Text Quotes, Line Annotations, Polygon OCR Editor, Settings Backup ==== */
+.annotate-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-backup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.settings-backup-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Rich Text Quote Display (#4) */
+.quote-rich-display {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  line-height: 1.85;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--ink);
+  cursor: text;
+  white-space: normal;
+  word-break: break-word;
+  transition: background 0.14s, border-color 0.14s;
+}
+.quote-rich-display:hover {
+  background: var(--bg-app);
+  border-color: var(--border);
+}
+.quote-rich-display.is-empty {
+  color: var(--ink-faint);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.rt-bouten {
+  text-emphasis: filled dot;
+  -webkit-text-emphasis: filled dot;
+  text-emphasis-position: over right;
+  -webkit-text-emphasis-position: over right;
+  font-style: normal;
+}
+.rt-kaeriten {
+  font-size: 0.62em;
+  vertical-align: -0.32em;
+  line-height: 1;
+  margin-right: 0.08em;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.rt-okurigana {
+  font-size: 0.68em;
+  vertical-align: -0.22em;
+  line-height: 1;
+}
+
+/* Extended Annotation Styles (#5) */
+.pdf-ann-box[data-has-poly="true"],
+.pdf-ann-box[data-style="underline"],
+.pdf-ann-box[data-style="line"],
+.pdf-ann-box[data-style="vertical_line"] {
+  background: transparent;
+  border-color: transparent;
+}
+.pdf-ann-box[data-style="underline"][data-color="yellow"] { border-bottom: 3px solid var(--hl-yellow-border); }
+.pdf-ann-box[data-style="underline"][data-color="blue"] { border-bottom: 3px solid var(--hl-blue-border); }
+.pdf-ann-box[data-style="underline"][data-color="green"] { border-bottom: 3px solid var(--hl-green-border); }
+.pdf-ann-box[data-style="underline"][data-color="pink"] { border-bottom: 3px solid var(--hl-pink-border); }
+
+.pdf-ann-line-svg, .pdf-ann-poly-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.pdf-ann-line-stroke {
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+.pdf-ann-box[data-color="yellow"] .pdf-ann-line-stroke { stroke: var(--hl-yellow-border); }
+.pdf-ann-box[data-color="blue"] .pdf-ann-line-stroke { stroke: var(--hl-blue-border); }
+.pdf-ann-box[data-color="green"] .pdf-ann-line-stroke { stroke: var(--hl-green-border); }
+.pdf-ann-box[data-color="pink"] .pdf-ann-line-stroke { stroke: var(--hl-pink-border); }
+
+.pdf-ann-poly-shape {
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  fill: var(--hl-blue);
+  stroke: var(--hl-blue-border);
+}
+.pdf-ann-box[data-color="yellow"] .pdf-ann-poly-shape { fill: var(--hl-yellow); stroke: var(--hl-yellow-border); }
+.pdf-ann-box[data-color="green"] .pdf-ann-poly-shape { fill: var(--hl-green); stroke: var(--hl-green-border); }
+.pdf-ann-box[data-color="pink"] .pdf-ann-poly-shape { fill: var(--hl-pink); stroke: var(--hl-pink-border); }
+
+.pdf-marquee[data-style="underline"] {
+  background: transparent;
+  border: none;
+  border-bottom: 3px dashed var(--amber);
+}
+.pdf-marquee[data-style="line"] {
+  background: transparent;
+  border: none;
+  border-top: 2.5px dashed var(--amber);
+}
+.pdf-marquee[data-style="vertical_line"] {
+  background: transparent;
+  border: none;
+  border-left: 2.5px dashed var(--amber);
+}
+
+/* Intuitive Exclude-Rect Mask Editor */
+.mask-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: auto;
+  touch-action: none;
+}
+.mask-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mask-frame-outline {
+  fill: none;
+  stroke: #2c4a7c;
+  stroke-width: 2.2px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+.mask-exclude-shape {
+  fill: rgba(220, 38, 38, 0.34);
+  stroke: rgba(185, 28, 28, 0.85);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.mask-exclude-live {
+  stroke-dasharray: 4 3;
+}
+.mask-draw-zone {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+.mask-action-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.24);
+  pointer-events: auto;
+  white-space: nowrap;
+  z-index: 60;
+  cursor: default;
+  max-width: calc(100% - 20px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mask-action-bar button {
+  cursor: pointer;
+}
+.mask-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+  padding-right: 4px;
+}
+@media (max-width: 820px) {
+  .mask-hint { display: none; }
+}

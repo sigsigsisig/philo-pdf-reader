@@ -9,6 +9,7 @@ desktop.ini
 *_annotated.pdf
 references.md
 references.bib
+philopdf-settings*.json
 
 # Secrets / local env
 .env

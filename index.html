@@ -76,11 +76,19 @@
           </button>
         </div>
 
-        <div id="colorPalette" class="color-palette" role="group" aria-label="ハイライト色" hidden>
-          <button type="button" class="color-swatch active" data-color="yellow" title="イエロー" aria-label="イエロー"></button>
-          <button type="button" class="color-swatch" data-color="blue" title="ブルー" aria-label="ブルー"></button>
-          <button type="button" class="color-swatch" data-color="green" title="グリーン" aria-label="グリーン"></button>
-          <button type="button" class="color-swatch" data-color="pink" title="ピンク" aria-label="ピンク"></button>
+        <div id="annotateControls" class="annotate-controls" hidden>
+          <select id="annotateStyleSelect" class="select-input select-sm" title="注釈の種類" aria-label="注釈の種類">
+            <option value="highlight">注釈: ハイライト</option>
+            <option value="underline">注釈: 下線</option>
+            <option value="line">注釈: 横線</option>
+            <option value="vertical_line">注釈: 縦線（傍線）</option>
+          </select>
+          <div id="colorPalette" class="color-palette" role="group" aria-label="ハイライト色">
+            <button type="button" class="color-swatch active" data-color="yellow" title="イエロー" aria-label="イエロー"></button>
+            <button type="button" class="color-swatch" data-color="blue" title="ブルー" aria-label="ブルー"></button>
+            <button type="button" class="color-swatch" data-color="green" title="グリーン" aria-label="グリーン"></button>
+            <button type="button" class="color-swatch" data-color="pink" title="ピンク" aria-label="ピンク"></button>
+          </div>
         </div>
 
         <select id="ocrPresetSelect" class="select-input" title="範囲引用時のOCRモード" aria-label="OCRモード">
@@ -259,8 +267,18 @@
               <button id="toggleApiKeyVisBtn" type="button" class="btn btn-subtle btn-sm">表示</button>
             </div>
             <p class="field-help">
-              キーはこのブラウザの <code>localStorage</code> にのみ保存されます。未設定の場合はPDF内部のテキスト層から直接抽出を試みます。
+              キーはこのブラウザの <code>localStorage</code> と <code>IndexedDB</code> に二重保存されます（URLごとに別保存）。
             </p>
+            <div class="settings-backup-row">
+              <span id="settingsStorageStatus" class="field-help">保存先: 確認中…</span>
+              <div class="settings-backup-btns">
+                <button id="exportSettingsBtn" type="button" class="btn btn-subtle btn-sm">設定をJSON保存</button>
+                <label class="btn btn-ghost btn-sm btn-file">
+                  <input id="importSettingsInput" type="file" accept=".json,application/json" hidden />
+                  設定を読込
+                </label>
+              </div>
+            </div>
           </div>
 
           <div class="form-field">
@@ -294,9 +312,9 @@
             <h3>キーボードショートカット</h3>
             <ul class="shortcuts-list">
               <li><kbd>1</kbd> 閲覧 / <kbd>2</kbd> 範囲引用 / <kbd>3</kbd> 注釈</li>
+              <li><kbd>Enter</kbd> 選択範囲の引用確定 / <kbd>Esc</kbd> キャンセル・閉じる</li>
               <li><kbd>←</kbd> <kbd>→</kbd> ページ移動（テキスト入力外）</li>
               <li><kbd>Ctrl</kbd>+<kbd>S</kbd>（Mac: <kbd>⌘</kbd>+<kbd>S</kbd>）NotebookLM用Markdown保存</li>
-              <li><kbd>Esc</kbd> ポップオーバー／モーダルを閉じる</li>
             </ul>
           </div>
         </div>
